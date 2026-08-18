@@ -8,6 +8,7 @@ import 'package:tactix_academy_manager/Model/Firebase/Team%20Database/team_datab
 import 'package:tactix_academy_manager/Model/Models/chat_model.dart';
 import 'package:tactix_academy_manager/Model/Models/player_model.dart';
 
+
 class ChatHubProvider extends ChangeNotifier {
   List<PlayerModel> _chatPlayers = [];
   List<PlayerModel> _filteredPlayers = [];
