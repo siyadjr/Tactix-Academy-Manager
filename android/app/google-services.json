@@ -7,17 +7,17 @@
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:482963155468:android:84e6211914d9c7d101dc29",
+        "mobilesdk_app_id": "1:482963155468:android:cc3b75ddc0275cfc01dc29",
         "android_client_info": {
-          "package_name": "com.tactixacademy.manager"
+          "package_name": "com.example.tactix_academy_players"
         }
       },
       "oauth_client": [
         {
-          "client_id": "482963155468-gasgj7gb3shn8pml0qcbpkukv8paqm8j.apps.googleusercontent.com",
+          "client_id": "482963155468-ksoqb0jqv6r3b3g84cde2ojdn53ea6sn.apps.googleusercontent.com",
           "client_type": 1,
           "android_info": {
-            "package_name": "com.tactixacademy.manager",
+            "package_name": "com.example.tactix_academy_players",
             "certificate_hash": "b6e14ac501061cfa6f968ac4cf3818f11bafafbc"
           }
         },
@@ -39,10 +39,182 @@
               "client_type": 3
             },
             {
-              "client_id": "482963155468-4vtt8a5g13dk52rbl60ga9vm7i931j2l.apps.googleusercontent.com",
+              "client_id": "482963155468-3e018blm7toh5d9d5n7bdoudie028973.apps.googleusercontent.com",
               "client_type": 2,
               "ios_info": {
-                "bundle_id": "com.tactixacademy.manager"
+                "bundle_id": "com.example.tactixAcademyPlayers"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:482963155468:android:dbf24e8ff80feb8c01dc29",
+        "android_client_info": {
+          "package_name": "com.tactix_academy_admin.app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "482963155468-stbkjsq040m58502sljc0p5d5al8hoja.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.tactix_academy_admin.app",
+            "certificate_hash": "12c402a15ba3f40523a2ccf7b4ec703c00616af9"
+          }
+        },
+        {
+          "client_id": "482963155468-uqkj85q90tshgh6h9ldf46alq9cou4pq.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.tactix_academy_admin.app",
+            "certificate_hash": "72fbed5e62a087791c719a403604a654dbcd2ea3"
+          }
+        },
+        {
+          "client_id": "482963155468-4qh8seu7sc00jcrducqsrivalj8ksgnc.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBQarY9Tc7bn25s8mLH8Fpjm57vUi6ukKo"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "482963155468-4qh8seu7sc00jcrducqsrivalj8ksgnc.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "482963155468-3e018blm7toh5d9d5n7bdoudie028973.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.example.tactixAcademyPlayers"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:482963155468:android:84e6211914d9c7d101dc29",
+        "android_client_info": {
+          "package_name": "com.tactixacademy.manager"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "482963155468-gasgj7gb3shn8pml0qcbpkukv8paqm8j.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.tactixacademy.manager",
+            "certificate_hash": "b6e14ac501061cfa6f968ac4cf3818f11bafafbc"
+          }
+        },
+        {
+          "client_id": "482963155468-jek2mmvhebccb951vbs4asp0goahqk6j.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.tactixacademy.manager",
+            "certificate_hash": "72fbed5e62a087791c719a403604a654dbcd2ea3"
+          }
+        },
+        {
+          "client_id": "482963155468-jmbc7f22vgomrjv1lgngj4vt7h7kn0nv.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.tactixacademy.manager",
+            "certificate_hash": "12c402a15ba3f40523a2ccf7b4ec703c00616af9"
+          }
+        },
+        {
+          "client_id": "482963155468-4qh8seu7sc00jcrducqsrivalj8ksgnc.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBQarY9Tc7bn25s8mLH8Fpjm57vUi6ukKo"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "482963155468-4qh8seu7sc00jcrducqsrivalj8ksgnc.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "482963155468-3e018blm7toh5d9d5n7bdoudie028973.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.example.tactixAcademyPlayers"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:482963155468:android:259265c8f15d37d501dc29",
+        "android_client_info": {
+          "package_name": "com.tactixacademy.players"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "482963155468-9vu37vhnmakc1teo04dds4fnf922roiq.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.tactixacademy.players",
+            "certificate_hash": "b6e14ac501061cfa6f968ac4cf3818f11bafafbc"
+          }
+        },
+        {
+          "client_id": "482963155468-n52rqlb1t9eteov16j2jd04ibjno9t6a.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.tactixacademy.players",
+            "certificate_hash": "a91313fc65821899d7c3439c8950865aada232b2"
+          }
+        },
+        {
+          "client_id": "482963155468-u29tbo2odtrr4vc3sdgfkc4qtaro5br2.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.tactixacademy.players",
+            "certificate_hash": "698b78db9339955b2e2d0cf52435ae72b388bed4"
+          }
+        },
+        {
+          "client_id": "482963155468-4qh8seu7sc00jcrducqsrivalj8ksgnc.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBQarY9Tc7bn25s8mLH8Fpjm57vUi6ukKo"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "482963155468-4qh8seu7sc00jcrducqsrivalj8ksgnc.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "482963155468-3e018blm7toh5d9d5n7bdoudie028973.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.example.tactixAcademyPlayers"
               }
             }
           ]

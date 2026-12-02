@@ -9,6 +9,7 @@ import 'package:tactix_academy_manager/Model/Firebase/Authentication%20funcation
 import 'package:tactix_academy_manager/View/Authentications/Onboarding/get_started1.dart';
 import 'package:tactix_academy_manager/View/Authentications/lisence_request.dart';
 import 'package:tactix_academy_manager/View/HomeScreen/home_screen.dart';
+import 'package:tactix_academy_manager/service/app_update_service.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -25,12 +26,18 @@ class _SplashScreenState extends State<SplashScreen> {
   }
 
   Future<void> _initApp() async {
+    final splashDelay = Future.delayed(const Duration(seconds: 4));
     await requestNotificationPermission();
-    Future.delayed(const Duration(seconds: 4), () {
-      if (mounted) {
-        checkRegister(context);
-      }
-    });
+    if (!mounted) return;
+
+    final updateAvailable =
+        await AppUpdateService().checkAndShowForceUpdate(context);
+    if (updateAvailable || !mounted) return;
+
+    await splashDelay;
+    if (mounted) {
+      await checkRegister(context);
+    }
   }
 
   Future<void> requestNotificationPermission() async {

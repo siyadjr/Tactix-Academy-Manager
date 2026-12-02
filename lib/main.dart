@@ -22,6 +22,7 @@ import 'package:tactix_academy_manager/Core/Theme/app_colours.dart';
 import 'package:tactix_academy_manager/View/Authentications/splash_screen.dart';
 import 'package:tactix_academy_manager/firebase_options.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:tactix_academy_manager/service/app_update_service.dart';
 import 'package:tactix_academy_manager/service/notification_service.dart';
 
 void main() async {
@@ -62,12 +63,42 @@ void main() async {
   );
 }
 
-class MyApp extends StatelessWidget {
+class MyApp extends StatefulWidget {
   const MyApp({super.key});
+
+  @override
+  State<MyApp> createState() => _MyAppState();
+}
+
+class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
+  final GlobalKey<NavigatorState> _navigatorKey = GlobalKey<NavigatorState>();
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      final overlayContext = _navigatorKey.currentState?.overlay?.context;
+      if (overlayContext != null && overlayContext.mounted) {
+        AppUpdateService().checkAndShowForceUpdate(overlayContext);
+      }
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
+      navigatorKey: _navigatorKey,
       theme: themdata,
       debugShowCheckedModeBanner: false,
       home: const SplashScreen(),
