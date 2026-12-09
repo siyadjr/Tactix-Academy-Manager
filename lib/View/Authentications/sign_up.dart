@@ -8,19 +8,63 @@ import 'package:tactix_academy_manager/View/Authentications/Widgets/or_sign_with
 import 'package:tactix_academy_manager/View/Authentications/Widgets/sign_in_widget.dart';
 import 'package:tactix_academy_manager/View/Authentications/Widgets/to_sign_inpage.dart';
 
-class SignUp extends StatelessWidget {
-  SignUp({super.key});
+class SignUp extends StatefulWidget {
+  const SignUp({super.key});
 
-  final ValueNotifier<bool> isLoading = ValueNotifier(false);
+  @override
+  State<SignUp> createState() => _SignUpState();
+}
+
+class _SignUpState extends State<SignUp> {
+  final TextEditingController _emailController = TextEditingController();
+  final TextEditingController _passwordController = TextEditingController();
+  final TextEditingController _nameController = TextEditingController();
+  final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
+
+  bool _isLoading = false;
+
+  @override
+  void dispose() {
+    _emailController.dispose();
+    _passwordController.dispose();
+    _nameController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _handleSignUp() async {
+    if (_isLoading) return;
+    if (!(_formKey.currentState?.validate() ?? false)) return;
+
+    setState(() => _isLoading = true);
+    try {
+      await UserDatbase().signUpWithEmailPassword(
+        context,
+        _nameController.text.trim(),
+        _emailController.text.trim(),
+        _passwordController.text.trim(),
+        '',
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _isLoading = false);
+      }
+    }
+  }
+
+  Future<void> _handleGoogleSignUp() async {
+    if (_isLoading) return;
+    setState(() => _isLoading = true);
+    try {
+      await UserDatbase().signupWithGoogle(context);
+    } finally {
+      if (mounted) {
+        setState(() => _isLoading = false);
+      }
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    final TextEditingController emailController = TextEditingController();
-    final TextEditingController passwordController = TextEditingController();
-    final TextEditingController nameController = TextEditingController();
-
-    final _formKey = GlobalKey<FormState>();
-
     return CustomScaffold(
       body: Padding(
         padding: const EdgeInsets.all(8.0),
@@ -41,53 +85,28 @@ class SignUp extends StatelessWidget {
                   ),
                   const SizedBox(height: 20.0),
                   SignInWidget(
-                    nameController: nameController,
+                    nameController: _nameController,
                     formKey: _formKey,
-                    emailController: emailController,
-                    passwordController: passwordController,
+                    emailController: _emailController,
+                    passwordController: _passwordController,
+                    isSignUp: true,
                   ),
                   const SizedBox(height: 20.0),
-                  ValueListenableBuilder<bool>(
-                    valueListenable: isLoading,
-                     builder: (context, loading, child) {
-                      return loading
-                          ? GestureDetector(
-                              onTap: () {
-                                isLoading.value = false;
-                              },
-                              child: const CircularProgressIndicator())
-                          : ElevatedButton(
-                              onPressed: () async {
-                                if (_formKey.currentState?.validate() ??
-                                    false) {
-                                  isLoading.value = true;
-                                  await UserDatbase().signUpWithEmailPassword(
-                                    context,
-                                    nameController.text.trim(),
-                                    emailController.text.trim(),
-                                    passwordController.text.trim(),
-                                    '',
-                                  );
-                                  isLoading.value = false;
-                                }
-                              },
-                              style: elevatedButtonStyle,
-                              child: const Text(
-                                'Sign Up',
-                                style: TextStyle(color: secondTextColour),
-                              ),
-                            );
-                    },
-                  ),
+                  _isLoading
+                      ? const CircularProgressIndicator(color: Colors.white)
+                      : ElevatedButton(
+                          onPressed: _handleSignUp,
+                          style: elevatedButtonStyle,
+                          child: const Text(
+                            'Sign Up',
+                            style: TextStyle(color: secondTextColour),
+                          ),
+                        ),
                   const SizedBox(height: 20.0),
                   const OrSignWIthGoogle(),
                   const SizedBox(height: 10.0),
                   IconButton(
-                    onPressed: () async {
-                      isLoading.value = true;
-                      await UserDatbase().signupWithGoogle(context);
-                      isLoading.value = false;
-                    },
+                    onPressed: _isLoading ? null : _handleGoogleSignUp,
                     icon: Brand(Brands.google),
                     iconSize: 40.0,
                   ),

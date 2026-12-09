@@ -9,17 +9,62 @@ import 'package:tactix_academy_manager/View/Authentications/Widgets/sign_in_widg
 import 'package:tactix_academy_manager/View/Authentications/Widgets/to_signup_page.dart';
 import 'package:tactix_academy_manager/View/Authentications/forgot_password.dart';
 
-class SignIn extends StatelessWidget {
+class SignIn extends StatefulWidget {
   const SignIn({super.key});
 
   @override
+  State<SignIn> createState() => _SignInState();
+}
+
+class _SignInState extends State<SignIn> {
+  final TextEditingController _emailController = TextEditingController();
+  final TextEditingController _passwordController = TextEditingController();
+  final TextEditingController _nameController = TextEditingController();
+  final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
+
+  bool _isLoading = false;
+
+  @override
+  void dispose() {
+    _emailController.dispose();
+    _passwordController.dispose();
+    _nameController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _handleEmailSignIn() async {
+    if (_isLoading) return;
+    if (!(_formKey.currentState?.validate() ?? false)) return;
+
+    setState(() => _isLoading = true);
+    try {
+      await UserDatbase().signInWithEmailPassword(
+        context,
+        _emailController,
+        _passwordController,
+        _nameController,
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _isLoading = false);
+      }
+    }
+  }
+
+  Future<void> _handleGoogleSignIn() async {
+    if (_isLoading) return;
+    setState(() => _isLoading = true);
+    try {
+      await UserDatbase().signupWithGoogle(context);
+    } finally {
+      if (mounted) {
+        setState(() => _isLoading = false);
+      }
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final TextEditingController emailController = TextEditingController();
-    final TextEditingController passwordController = TextEditingController();
-    final TextEditingController nameController = TextEditingController();
-
-    final _formKey = GlobalKey<FormState>();
-
     return CustomScaffold(
       body: Padding(
         padding: const EdgeInsets.all(8.0),
@@ -40,21 +85,25 @@ class SignIn extends StatelessWidget {
                   ),
                   const SizedBox(height: 20.0),
                   SignInWidget(
-                    nameController: nameController,
+                    nameController: _nameController,
                     formKey: _formKey,
-                    emailController: emailController,
-                    passwordController: passwordController,
+                    emailController: _emailController,
+                    passwordController: _passwordController,
                   ),
                   const SizedBox(height: 10.0),
                   Align(
                     alignment: Alignment.centerRight,
                     child: TextButton(
-                      onPressed: () {
-                        Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                                builder: (ctx) => ForgotPasswordScreen()));
-                      },
+                      onPressed: _isLoading
+                          ? null
+                          : () {
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (ctx) => ForgotPasswordScreen(),
+                                ),
+                              );
+                            },
                       child: const Text(
                         'Forgot Password?',
                         style: TextStyle(color: mainTextColour),
@@ -62,30 +111,21 @@ class SignIn extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 20.0),
-                  ElevatedButton(
-                    onPressed: () async {
-                      if (_formKey.currentState?.validate() ?? false) {
-                        await UserDatbase().signInWithEmailPassword(
-                          context,
-                          emailController,
-                          passwordController,
-                          nameController,
-                        );
-                      }
-                    },
-                    style: elevatedButtonStyle,
-                    child: const Text(
-                      'Sign in',
-                      style: TextStyle(color: secondTextColour),
-                    ),
-                  ),
+                  _isLoading
+                      ? const CircularProgressIndicator(color: Colors.white)
+                      : ElevatedButton(
+                          onPressed: _handleEmailSignIn,
+                          style: elevatedButtonStyle,
+                          child: const Text(
+                            'Sign in',
+                            style: TextStyle(color: secondTextColour),
+                          ),
+                        ),
                   const SizedBox(height: 20.0),
                   const OrSignWIthGoogle(),
                   const SizedBox(height: 10.0),
                   IconButton(
-                    onPressed: () {
-                      UserDatbase().signupWithGoogle(context);
-                    },
+                    onPressed: _isLoading ? null : _handleGoogleSignIn,
                     icon: Brand(Brands.google),
                     iconSize: 40.0,
                   ),

@@ -8,13 +8,14 @@ class SignInWidget extends StatelessWidget {
     required this.nameController,
     required this.emailController,
     required this.passwordController,
+    this.isSignUp = false,
   }) : _formKey = formKey;
 
   final GlobalKey<FormState> _formKey;
   final TextEditingController emailController;
-
   final TextEditingController passwordController;
   final TextEditingController nameController;
+  final bool isSignUp;
 
   @override
   Widget build(BuildContext context) {
@@ -26,12 +27,11 @@ class SignInWidget extends StatelessWidget {
             controller: nameController,
             labelText: 'Name',
             hintText: 'Enter your name',
-            keyboardType: TextInputType.emailAddress,
+            keyboardType: TextInputType.name,
             validator: (name) {
-              if (name == null || name.isEmpty) {
-                return 'Please enter an name';
+              if (name == null || name.trim().isEmpty) {
+                return 'Please enter your name';
               }
-
               return null;
             },
           ),
@@ -42,10 +42,11 @@ class SignInWidget extends StatelessWidget {
             hintText: 'Enter your email',
             keyboardType: TextInputType.emailAddress,
             validator: (email) {
-              if (email == null || email.isEmpty) {
+              final value = email?.trim() ?? '';
+              if (value.isEmpty) {
                 return 'Please enter an email';
               }
-              if (!RegExp(r'\S+@\S+\.\S+').hasMatch(email)) {
+              if (!RegExp(r'\S+@\S+\.\S+').hasMatch(value)) {
                 return 'Please enter a valid email';
               }
               return null;
@@ -60,6 +61,9 @@ class SignInWidget extends StatelessWidget {
             validator: (password) {
               if (password == null || password.isEmpty) {
                 return 'Please enter a password';
+              }
+              if (isSignUp && password.length < 6) {
+                return 'Password must be at least 6 characters';
               }
               return null;
             },

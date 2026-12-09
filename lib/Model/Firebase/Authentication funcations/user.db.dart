@@ -1,14 +1,15 @@
 import 'dart:async';
 import 'dart:developer';
+import 'dart:io';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:tactix_academy_manager/Controller/Api/cloudinery_class.dart';
 import 'package:tactix_academy_manager/Core/SharedPrefernce/shared_pref_functions.dart';
-import 'package:tactix_academy_manager/Core/Theme/app_colours.dart';
 import 'package:tactix_academy_manager/Core/important_data.dart';
 import 'package:tactix_academy_manager/Model/Firebase/Team%20Database/team_database.dart';
 import 'package:tactix_academy_manager/Model/Models/manager_model.dart';
@@ -19,34 +20,139 @@ class UserDatbase {
   final _firebaseAuth = FirebaseAuth.instance;
   final _firestore = FirebaseFirestore.instance;
 
+  static Color get _errorColor => Colors.red.shade700;
+  static Color get _warningColor => Colors.orange.shade800;
+
+  /// Maps [FirebaseAuthException] codes to clear, user-friendly messages.
+  static String getAuthErrorMessage(FirebaseAuthException e) {
+    switch (e.code) {
+      case 'invalid-credential':
+      case 'INVALID_LOGIN_CREDENTIALS':
+        return 'Incorrect email or password. Please check your credentials and try again.';
+      case 'user-not-found':
+        return 'No account found for this email address.';
+      case 'wrong-password':
+        return 'Incorrect password. Please try again or use Forgot Password.';
+      case 'invalid-email':
+        return 'Invalid email format. Please enter a valid email address.';
+      case 'missing-email':
+        return 'Please enter your email address.';
+      case 'user-disabled':
+        return 'This account has been disabled. Please contact support.';
+      case 'email-already-in-use':
+        return 'An account with this email already exists. Please sign in instead.';
+      case 'weak-password':
+        return 'Password is too weak. Please use at least 6 characters.';
+      case 'operation-not-allowed':
+        return 'This sign-in method is currently disabled. Please contact support.';
+      case 'account-exists-with-different-credential':
+        return 'An account already exists with this email using a different sign-in method.';
+      case 'credential-already-in-use':
+        return 'This credential is already linked to another account.';
+      case 'invalid-verification-code':
+      case 'invalid-verification-id':
+        return 'Verification failed. Please try again.';
+      case 'requires-recent-login':
+        return 'For security reasons, please sign in again to continue.';
+      case 'too-many-requests':
+        return 'Too many failed attempts. Please wait a few minutes and try again.';
+      case 'network-request-failed':
+        return 'Network error. Please check your internet connection and try again.';
+      case 'channel-error':
+        return 'Please fill in all required fields and try again.';
+      default:
+        final details =
+            (e.message != null && e.message!.trim().isNotEmpty) ? ' - ${e.message}' : '';
+        return 'Authentication failed (${e.code})$details';
+    }
+  }
+
+  /// Maps Google Sign-In [PlatformException] errors to clear messages.
+  static String getPlatformErrorMessage(PlatformException e) {
+    final msg = e.message ?? '';
+    switch (e.code) {
+      case 'sign_in_canceled':
+      case 'canceled':
+        return 'Google sign-in was cancelled.';
+      case 'network_error':
+        return 'Network error during Google sign-in. Please check your internet connection.';
+      case 'sign_in_required':
+        return 'Please sign in to a Google account on this device and try again.';
+      case 'sign_in_failed':
+        if (msg.contains('10:') || msg.contains('DEVELOPER_ERROR')) {
+          return 'Google Sign-In configuration error (code 10: SHA-1/OAuth mismatch). Please contact support.';
+        }
+        if (msg.contains('7:') || msg.contains('NETWORK_ERROR')) {
+          return 'Network error during Google sign-in. Please check your internet connection.';
+        }
+        if (msg.contains('12501')) {
+          return 'Google sign-in was cancelled.';
+        }
+        if (msg.contains('12500')) {
+          return 'Google Sign-In failed. Please update Google Play Services and try again.';
+        }
+        return msg.isNotEmpty
+            ? 'Google sign-in failed: $msg'
+            : 'Google sign-in failed. Please try again.';
+      default:
+        return msg.isNotEmpty
+            ? 'Sign-in error (${e.code}): $msg'
+            : 'Sign-in error (${e.code}). Please try again.';
+    }
+  }
+
+  /// Maps any authentication/database/network exception to a readable message.
+  static String getReadableErrorMessage(Object error, {String? fallback}) {
+    if (error is FirebaseAuthException) {
+      return getAuthErrorMessage(error);
+    }
+    if (error is PlatformException) {
+      return getPlatformErrorMessage(error);
+    }
+    if (error is FirebaseException) {
+      switch (error.code) {
+        case 'permission-denied':
+          return 'Permission denied while accessing your account data. Please contact support.';
+        case 'unavailable':
+        case 'deadline-exceeded':
+          return 'Server is currently unreachable. Please check your internet connection and try again.';
+        case 'not-found':
+          return 'Account record not found.';
+        default:
+          return 'Database error (${error.code}): ${error.message ?? 'Please try again.'}';
+      }
+    }
+    if (error is SocketException) {
+      return 'No internet connection. Please check your network and try again.';
+    }
+    if (error is TimeoutException) {
+      return 'Request timed out. Please check your internet connection and try again.';
+    }
+    return fallback ?? 'An unexpected error occurred: $error';
+  }
+
   Future<void> signUpWithEmailPassword(BuildContext context, String name,
       String email, String password, String teamId) async {
     try {
-      // Check for existing manager
-      final managerQuery = await _firestore
-          .collection('Managers')
-          .where('email', isEqualTo: email)
-          .get();
-
-      if (managerQuery.docs.isNotEmpty) {
-        userId = managerQuery.docs.first.id;
-        Navigator.pushReplacement(
-            context, MaterialPageRoute(builder: (ctx) => const HomeScreen()));
-        return;
-      }
+      final cleanEmail = email.trim();
+      final cleanName = name.trim();
 
       // Create Firebase user
       final UserCredential userCredential =
           await _firebaseAuth.createUserWithEmailAndPassword(
-        email: email,
+        email: cleanEmail,
         password: password,
       );
 
       final user = userCredential.user;
-      if (user == null) throw Exception('User creation failed');
+      if (user == null) {
+        throw FirebaseAuthException(
+          code: 'user-creation-failed',
+          message: 'Could not create user account.',
+        );
+      }
 
       try {
-        // Store user data in Firestore with FCM Token
         String? fcmToken;
         try {
           fcmToken = await FirebaseMessaging.instance.getToken();
@@ -55,44 +161,69 @@ class UserDatbase {
         }
 
         await _firestore.collection('Managers').doc(user.uid).set({
-          'name': name.isNotEmpty ? name : 'Unknown',
-          'email': email,
+          'name': cleanName.isNotEmpty ? cleanName : 'Unknown',
+          'email': cleanEmail,
           'teamId': teamId.isNotEmpty ? teamId : 'Not Assigned',
           'licenseUrl': 'Not Assigned',
           'license status': 'Not Assigned',
-          'userProfile':
-              'https://res.cloudinary.com/dplpu9uc5/image/upload/v1734508378/Default_avatar_uznlbr.jpg',
+          'userProfile': _defaultAvatarUrl,
           'fcmToken': fcmToken ?? 'Not Assigned',
         });
 
+        await SharedPrefFunctions().sharedPrefSignup();
         userId = user.uid;
+        if (!context.mounted) return;
         Navigator.pushReplacement(context,
             MaterialPageRoute(builder: (ctx) => const CoachingLicenseScreen()));
       } catch (e) {
         // Rollback user creation if Firestore fails
-        await user.delete();
-        _handleError(context, e, 'Failed to create user profile');
+        try {
+          await user.delete();
+        } catch (deleteErr) {
+          log('Failed to rollback Firebase user after Firestore error: $deleteErr');
+        }
+        if (!context.mounted) return;
+        _handleError(context, e, 'Failed to create user profile. Please try again.');
       }
     } on FirebaseAuthException catch (e) {
+      if (!context.mounted) return;
       _handleAuthError(context, e);
     } on FirebaseException catch (e) {
+      if (!context.mounted) return;
       _handleFirestoreError(context, e);
     } catch (e) {
+      if (!context.mounted) return;
       _handleGenericError(context, e);
     }
   }
 
   Future<void> signupWithGoogle(BuildContext context) async {
     try {
-      await GoogleSignIn().signOut();
+      try {
+        await GoogleSignIn().signOut();
+      } catch (e) {
+        log('GoogleSignIn signOut before sign-in ignored: $e');
+      }
+
       final GoogleSignInAccount? googleUser = await GoogleSignIn().signIn();
       if (googleUser == null) {
-        showSnackBar(context, 'Google sign-in cancelled', Colors.orange);
+        if (!context.mounted) return;
+        showSnackBar(context, 'Google sign-in was cancelled.', _warningColor);
         return;
       }
 
       final GoogleSignInAuthentication googleAuth =
           await googleUser.authentication;
+
+      if (googleAuth.idToken == null && googleAuth.accessToken == null) {
+        if (!context.mounted) return;
+        showSnackBar(
+          context,
+          'Google authentication token is missing. Please check Google Play Services and try again.',
+          _errorColor,
+        );
+        return;
+      }
 
       final AuthCredential credential = GoogleAuthProvider.credential(
         accessToken: googleAuth.accessToken,
@@ -103,7 +234,12 @@ class UserDatbase {
           await _firebaseAuth.signInWithCredential(credential);
       final user = userCredential.user;
 
-      if (user == null) throw Exception('Google authentication failed');
+      if (user == null) {
+        throw FirebaseAuthException(
+          code: 'google-auth-failed',
+          message: 'Google authentication returned no user.',
+        );
+      }
 
       // Check existing users
       final managerDoc = await _firestore
@@ -113,8 +249,8 @@ class UserDatbase {
 
       if (managerDoc.docs.isNotEmpty) {
         userId = managerDoc.docs.first.id;
-        SharedPrefFunctions().sharePrefLogged();
-        
+        await SharedPrefFunctions().sharePrefLogged();
+
         // Update FCM Token for existing user logging in
         try {
           String? token = await FirebaseMessaging.instance.getToken();
@@ -127,15 +263,23 @@ class UserDatbase {
           log("Failed to update FCM token during existing Google login: $e");
         }
 
+        if (!context.mounted) return;
         Navigator.pushReplacement(
             context, MaterialPageRoute(builder: (ctx) => const HomeScreen()));
         return;
       }
 
       try {
-        // Upload profile photo to Cloudinary
-        final photo = await CloudineryClass()
-            .uploadPhoto(user.photoURL ?? _defaultAvatarUrl);
+        String photo = user.photoURL ?? _defaultAvatarUrl;
+        try {
+          final uploadedPhoto = await CloudineryClass()
+              .uploadPhoto(user.photoURL ?? _defaultAvatarUrl);
+          if (uploadedPhoto != null && uploadedPhoto.isNotEmpty) {
+            photo = uploadedPhoto;
+          }
+        } catch (e) {
+          log("Cloudinary upload failed during Google signup, using fallback avatar: $e");
+        }
 
         String? fcmToken;
         try {
@@ -154,20 +298,37 @@ class UserDatbase {
           'fcmToken': fcmToken ?? 'Not Assigned',
         });
 
-        SharedPrefFunctions().sharedPrefSignup();
+        await SharedPrefFunctions().sharedPrefSignup();
         userId = user.uid;
+        if (!context.mounted) return;
         Navigator.pushReplacement(context,
             MaterialPageRoute(builder: (ctx) => const CoachingLicenseScreen()));
       } catch (e) {
-        await _firebaseAuth.signOut();
-        await GoogleSignIn().signOut();
-        _handleError(context, e, 'Failed to complete Google sign-in');
+        try {
+          await _firebaseAuth.signOut();
+          await GoogleSignIn().signOut();
+        } catch (_) {}
+        if (!context.mounted) return;
+        _handleError(context, e, 'Failed to complete Google sign-in.');
       }
     } on FirebaseAuthException catch (e) {
+      if (!context.mounted) return;
       _handleAuthError(context, e);
+    } on PlatformException catch (e) {
+      if (!context.mounted) return;
+      final isCancelled = e.code == 'sign_in_canceled' ||
+          e.code == 'canceled' ||
+          (e.message?.contains('12501') ?? false);
+      showSnackBar(
+        context,
+        getPlatformErrorMessage(e),
+        isCancelled ? _warningColor : _errorColor,
+      );
     } on FirebaseException catch (e) {
+      if (!context.mounted) return;
       _handleFirestoreError(context, e);
     } catch (e) {
+      if (!context.mounted) return;
       _handleGenericError(context, e);
     }
   }
@@ -193,20 +354,33 @@ class UserDatbase {
           .get();
 
       if (snapshot.docs.isEmpty) {
-        showSnackBar(context, 'No user found for this email', Colors.red);
+        await _firebaseAuth.signOut();
+        if (!context.mounted) return;
+        showSnackBar(
+          context,
+          'Account profile not found. Please sign up first or contact support.',
+          _errorColor,
+        );
         return;
       }
 
       final userDoc = snapshot.docs.first;
-      final userData = userDoc.data() as Map<String, dynamic>;
+      final userData = userDoc.data();
+      final storedName = (userData['name'] ?? '').toString().trim();
 
-      if (userData['name'] != name) {
-        showSnackBar(context, 'Incorrect name', Colors.red);
+      if (storedName.toLowerCase() != name.toLowerCase()) {
+        await _firebaseAuth.signOut();
+        if (!context.mounted) return;
+        showSnackBar(
+          context,
+          'Incorrect name for this account. Please enter your registered name.',
+          _errorColor,
+        );
         return;
       }
 
       userId = userDoc.id;
-      
+
       // Update FCM Token during email sign in
       try {
         String? token = await FirebaseMessaging.instance.getToken();
@@ -220,15 +394,19 @@ class UserDatbase {
       }
 
       await SharedPrefFunctions().sharePrefTeamCreated();
+      if (!context.mounted) return;
       Navigator.pushReplacement(
         context,
         MaterialPageRoute(builder: (context) => const HomeScreen()),
       );
     } on FirebaseAuthException catch (e) {
+      if (!context.mounted) return;
       _handleAuthError(context, e);
     } on FirebaseException catch (e) {
+      if (!context.mounted) return;
       _handleFirestoreError(context, e);
     } catch (e) {
+      if (!context.mounted) return;
       _handleGenericError(context, e);
     }
   }
@@ -288,65 +466,57 @@ class UserDatbase {
 
   // Error handling helpers
   void _handleAuthError(BuildContext context, FirebaseAuthException e) {
-    String message;
-    switch (e.code) {
-      case 'user-not-found':
-        message = 'No account found for this email';
-        break;
-      case 'wrong-password':
-        message = 'Incorrect password';
-        break;
-      case 'invalid-email':
-        message = 'Invalid email format';
-        break;
-      case 'user-disabled':
-        message = 'This account has been disabled';
-        break;
-      case 'too-many-requests':
-        message = 'Too many attempts. Try again later';
-        break;
-      case 'network-request-failed':
-        message = 'Network error. Check your connection';
-        break;
-      default:
-        message = 'Authentication failed Please try again';
-    }
-    showSnackBar(context, message, backGroundColor);
+    log('FirebaseAuth error [${e.code}]: ${e.message}');
+    showSnackBar(context, getAuthErrorMessage(e), _errorColor);
   }
 
   void _handleFirestoreError(BuildContext context, FirebaseException e) {
+    log('Firestore error [${e.code}]: ${e.message}');
     showSnackBar(
       context,
-      'Database error: ${e.message ?? 'Unknown error'}',
-      Colors.orange,
+      getReadableErrorMessage(e),
+      _errorColor,
     );
   }
 
-  void _handleGenericError(BuildContext context, dynamic e) {
-    log('Unexpected error: $e');
+  void _handleGenericError(BuildContext context, Object e) {
+    log('Unexpected auth error: $e');
     showSnackBar(
       context,
-      'An unexpected error occurred. Please try again',
-      Colors.red,
+      getReadableErrorMessage(e),
+      _errorColor,
     );
   }
 
-  void _handleError(BuildContext context, dynamic e, String fallbackMessage) {
-    if (e is FirebaseException) {
-      _handleFirestoreError(context, e);
-    } else {
-      log('Error: $e');
-      showSnackBar(context, fallbackMessage, Colors.red);
-    }
+  void _handleError(BuildContext context, Object e, String fallbackMessage) {
+    log('Auth flow error: $e');
+    showSnackBar(
+      context,
+      getReadableErrorMessage(e, fallback: fallbackMessage),
+      _errorColor,
+    );
   }
 
   // Universal snackbar display
   void showSnackBar(BuildContext context, String message, Color color) {
-    ScaffoldMessenger.of(context).showSnackBar(
+    if (!context.mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.hideCurrentSnackBar();
+    messenger.showSnackBar(
       SnackBar(
-        content: Text(message),
+        content: Text(
+          message,
+          style: const TextStyle(
+            color: Colors.white,
+            fontWeight: FontWeight.w500,
+          ),
+        ),
         backgroundColor: color,
-        duration: const Duration(seconds: 3),
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(10),
+        ),
+        duration: const Duration(seconds: 4),
       ),
     );
   }
